@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>♢ TETRIS CARDS | Block Match</title>
+  <style>
+    * {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Inter', sans-serif;
+      margin: 0;
+      padding: 16px;
+    }
+
+    /* main game panel */
+    .game-container {
+      background: rgba(10, 20, 30, 0.65);
+      backdrop-filter: blur(2px);
+      border-radius: 56px;
+      padding: 20px 16px 24px 16px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+      border: 1px solid rgba(72, 187, 255, 0.2);
+    }
+
+    .tetris-card-game {
+      max-width: 550px;
+      width: 100%;
+      margin: 0 auto;
+      background: #0f172ad9;
+      border-radius: 48px;
+      padding: 20px 16px 24px;
+      backdrop-filter: blur(4px);
+      transition: all 0.2s ease;
+    }
+
+    /* score & next card header */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      background: #02061780;
+      padding: 12px 20px;
+      border-radius: 80px;
+      backdrop-filter: blur(4px);
+    }
+
+    .score-box {
+      background: #1e293b;
+      padding: 5px 18px;
+      border-radius: 60px;
+      color: #a5f3ff;
+      font-weight: bold;
+      font-size: 1.7rem;
+      letter-spacing: 1px;
+      box-shadow: inset 0 1px 2px #00000030, 0 5px 10px rgba(0,0,0,0.2);
+    }
+
+    .score-box span {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #7aa9ff;
+      margin-right: 8px;
+    }
+
+    .next-label {
+      background: #0f172a;
+      padding: 6px 20px;
+      border-radius: 40px;
+      color: #90e0ff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .next-card-preview {
+      background: #111827;
+      padding: 6px 12px;
+      border-radius: 28px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* game board grid — card style cells */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      background-color: #030712cc;
+      border-radius: 28px;
+      padding: 12px;
+      gap: 6px;
+      margin: 15px 0 20px;
+      box-shadow: 0 15px 25px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.05);
+    }
+
+    /* each cell = card-like tile */
+    .cell {
+      aspect-ratio: 1 / 1;
+      background: #1e2a3a;
+      border-radius: 18px;
+      transition: all 0.08s linear;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+      border: 1px solid #2d3e50;
+    }
+
+    /* filled card colors — neon tetris vibe */
+    .cell.filled {
+      background: radial-gradient(circle at 30% 25%, #ffd966, #f4a261);
+      border-color: #ffcf4a;
+      box-shadow: 0 0 6px #ffb34755, inset 0 1px 2px rgba(255,245,200,0.8);
+    }
+    /* extra color variants for visual richness */
+    .cell.filled[data-color="0"] { background: radial-gradient(circle at 30% 25%, #f87171, #dc2626); border-color: #ff8a8a; }
+    .cell.filled[data-color="1"] { background: radial-gradient(circle at 30% 25%, #60a5fa, #2563eb); border-color: #7ab3ff; }
+    .cell.filled[data-color="2"] { background: radial-gradient(circle at 30% 25%, #34d399, #059669); border-color: #6ee7b7; }
+    .cell.filled[data-color="3"] { background: radial-gradient(circle at 30% 25%, #fbbf24, #d97706); border-color: #ffdf7e; }
+    .cell.filled[data-color="4"] { background: radial-gradient(circle at 30% 25%, #c084fc, #9333ea); border-color: #dbb4ff; }
+    .cell.filled[data-color="5"] { background: radial-gradient(circle at 30% 25%, #f472b6, #db2777); border-color: #ffb3d9; }
+
+    /* control panel */
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin: 12px 0 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: #1f2a3e;
+      border: none;
+      font-size: 2rem;
+      font-weight: bold;
+      padding: 10px 24px;
+      border-radius: 60px;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #0a0e17;
+      transition: 0.07s linear;
+      font-family: monospace;
+      min-width: 70px;
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #0a0e17;
+    }
+
+    .restart-btn {
+      background: #2d3a5e;
+      font-size: 1.4rem;
+      padding: 8px 28px;
+    }
+
+    .touch-grid {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .mobile-control {
+      background: #111c2ee0;
+      border-radius: 80px;
+      padding: 8px 12px;
+      display: flex;
+      gap: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .mobile-btn {
+      background: #2c3e55;
+      border: none;
+      font-size: 1.8rem;
+      padding: 12px 24px;
+      border-radius: 50px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 3px black;
+      transition: 0.05s linear;
+    }
+
+    .mobile-btn:active {
+      transform: scale(0.96);
+    }
+
+    .status {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: bold;
+      margin: 15px 0 5px;
+      padding: 6px;
+      background: #00000066;
+      border-radius: 60px;
+      color: #ffe6b3;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 550px) {
+      .board {
+        gap: 4px;
+        padding: 8px;
+      }
+      .ctrl-btn {
+        font-size: 1.4rem;
+        padding: 6px 16px;
+        min-width: 55px;
+      }
+      .mobile-btn {
+        padding: 8px 18px;
+        font-size: 1.5rem;
+      }
+      .score-box {
+        font-size: 1.2rem;
+        padding: 4px 14px;
+      }
+      .next-label {
+        font-size: 0.7rem;
+      }
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.65rem;
+      margin-top: 12px;
+      color: #5f7f9e;
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <div class="tetris-card-game">
+    <div class="game-header">
+      <div class="score-box"><span>🎴 SCORE</span> <span id="scoreValue">0</span></div>
+      <div class="next-label">➡️ NEXT CARD <div id="nextPreview" class="next-card-preview">⬜</div></div>
+    </div>
+
+    <!-- game grid 8x8 (classic compact) -->
+    <div id="boardGrid" class="board"></div>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="moveLeftBtn">◀ LEFT</button>
+      <button class="ctrl-btn" id="moveRightBtn">RIGHT ▶</button>
+      <button class="ctrl-btn" id="rotateBtn">🔄 ROTATE</button>
+      <button class="ctrl-btn restart-btn" id="restartBtn">⟳ RESTART</button>
+    </div>
+
+    <!-- mobile optimized extra touch panel -->
+    <div class="touch-grid">
+      <div class="mobile-control">
+        <button class="mobile-btn" id="mobileLeft">◀</button>
+        <button class="mobile-btn" id="mobileRight">▶</button>
+        <button class="mobile-btn" id="mobileRotate">⟳</button>
+        <button class="mobile-btn" id="mobileDrop">⬇️ DROP</button>
+      </div>
+    </div>
+    <div id="gameStatus" class="status">▶ PLAYING</div>
+    <footer>tap cards ▼ | slide & rotate | clear lines for points</footer>
+  </div>
+</div>
+
+<script>
+  (function(){
+    // ---------- TETRIS CARD GAME (8x8 board) ----------
+    const BOARD_WIDTH = 8;
+    const BOARD_HEIGHT = 8;
+    let board = Array(BOARD_HEIGHT).fill().map(() => Array(BOARD_WIDTH).fill(0)); // 0 = empty, >0 colorID
+    let currentPiece = null;   // { shape, color, x, y }
+    let nextPiece = null;
+    let score = 0;
+    let gameActive = true;
+    
+    // ---------- TETROMINO SHAPES (card blocks) ----------
+    const SHAPES = [
+        {   // I shape
+            shape: [[1,1,1,1]],
+            colorIdx: 0
+        },
+        {   // O square
+            shape: [[1,1],[1,1]],
+            colorIdx: 1
+        },
+        {   // T shape
+            shape: [[0,1,0],[1,1,1]],
+            colorIdx: 2
+        },
+        {   // S shape
+            shape: [[0,1,1],[1,1,0]],
+            colorIdx: 3
+        },
+        {   // Z shape
+            shape: [[1,1,0],[0,1,1]],
+            colorIdx: 4
+        },
+        {   // L shape
+            shape: [[1,0,0],[1,1,1]],
+            colorIdx: 5
+        },
+        {   // J shape
+            shape: [[0,0,1],[1,1,1]],
+            colorIdx: 0
+        }
+    ];
+    
+    // helper: random piece (deep copy shape)
+    function getRandomPiece() {
+      const original = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      const shapeCopy = original.shape.map(row => [...row]);
+      // vary color slightly to keep mapping fun but consistent within piece (colorIdx)
+      let colorId = original.colorIdx;
+      // just for visual variation, use original color but we can also alternate
+      return {
+        shape: shapeCopy,
+        color: colorId,
+        x: Math.floor((BOARD_WIDTH - shapeCopy[0].length) / 2),
+        y: 0
+      };
+    }
+    
+    // generate next piece (also generate initial)
+    function generateRandomPiece() {
+      const original = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      const shapeCopy = original.shape.map(row => [...row]);
+      return {
+        shape: shapeCopy,
+        color: original.colorIdx,
+        x: Math.floor((BOARD_WIDTH - shapeCopy[0].length) / 2),
+        y: 0
+      };
+    }
+    
+    // collision check
+    function collides(shape, offX, offY) {
+      for (let row = 0; row < shape.length; row++) {
+        for (let col = 0; col < shape[0].length; col++) {
+          if (shape[row][col] !== 0) {
+            const boardX = offX + col;
+            const boardY = offY + row;
+            if (boardX < 0 || boardX >= BOARD_WIDTH || boardY >= BOARD_HEIGHT || boardY < 0) {
+              return true;
+            }
+            if (boardY >= 0 && board[boardY][boardX] !== 0) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+    
+    // merge piece to board
+    function mergePiece() {
+      if (!currentPiece) return false;
+      for (let r = 0; r < currentPiece.shape.length; r++) {
+        for (let c = 0; c < currentPiece.shape[0].length; c++) {
+          if (currentPiece.shape[r][c] !== 0) {
+            const boardX = currentPiece.x + c;
+            const boardY = currentPiece.y + r;
+            if (boardY >= 0 && boardY < BOARD_HEIGHT && boardX >= 0 && boardX < BOARD_WIDTH) {
+              board[boardY][boardX] = currentPiece.color + 1;  // store 1..6 as color index
+            }
+          }
+        }
+      }
+      // after merge: clear lines & update score
+      clearLinesAndScore();
+      // spawn next piece
+      spawnNewPieceFromNext();
+      return true;
+    }
+    
+    // clear full rows and update score (cards style line clear)
+    function clearLinesAndScore() {
+      let rowsCleared = 0;
+      for (let row = BOARD_HEIGHT-1; row >= 0; ) {
+        let full = true;
+        for (let col = 0; col < BOARD_WIDTH; col++) {
+          if (board[row][col] === 0) {
+            full = false;
+            break;
+          }
+        }
+        if (full) {
+          // remove row
+          for (let r = row; r > 0; r--) {
+            board[r] = [...board[r-1]];
+          }
+          board[0] = Array(BOARD_WIDTH).fill(0);
+          rowsCleared++;
+          // stay at same row index because rows shifted down
+        } else {
+          row--;
+        }
+      }
+      
+      if (rowsCleared > 0) {
+        // score based on lines cleared: 40, 100, 300, 800 for classic but simpler
+        const points = [0, 40, 100, 250, 500];
+        const addScore = points[Math.min(rowsCleared,4)];
+        score += addScore;
+        updateScoreUI();
+      }
+    }
+    
+    function updateScoreUI() {
+      document.getElementById("scoreValue").innerText = score;
+    }
+    
+    // spawn new piece using nextPiece queue
+    function spawnNewPieceFromNext() {
+      if (!nextPiece) {
+        nextPiece = generateRandomPiece();
+      }
+      // set current piece from nextPiece, then generate new nextPiece
+      currentPiece = {
+        shape: nextPiece.shape.map(row => [...row]),
+        color: nextPiece.color,
+        x: Math.floor((BOARD_WIDTH - nextPiece.shape[0].length) / 2),
+        y: 0
+      };
+      // generate fresh next piece
+      nextPiece = generateRandomPiece();
+      updateNextPreview();
+      
+      // collision after spawn? game over condition
+      if (collides(currentPiece.shape, currentPiece.x, currentPiece.y)) {
+        gameActive = false;
+        document.getElementById("gameStatus").innerText = "💀 GAME OVER 💀";
+        currentPiece = null;
+        renderBoard();
+        return false;
+      }
+      renderBoard();
+      return true;
+    }
+    
+    // move piece left/right/down
+    function movePiece(dx, dy) {
+      if (!gameActive || !currentPiece) return false;
+      const newX = currentPiece.x + dx;
+      const newY = currentPiece.y + dy;
+      if (!collides(currentPiece.shape, newX, newY)) {
+        currentPiece.x = newX;
+        currentPiece.y = newY;
+        renderBoard();
+        return true;
+      } else if (dy === 1) { 
+        // moving down & collision -> merge
+        mergePiece();
+        renderBoard();
+        // after merge check game status again
+        if (!gameActive) renderBoard();
+        return false;
+      }
+      return false;
+    }
+    
+    // rotate piece
+    function rotatePiece() {
+      if (!gameActive || !currentPiece) return;
+      // rotate matrix 90 deg
+      const oldShape = currentPiece.shape;
+      const rotated = oldShape[0].map((_, idx) => oldShape.map(row => row[idx]).reverse());
+      const originalShape = currentPiece.shape;
+      currentPiece.shape = rotated;
+      // kick if collision
+      if (collides(currentPiece.shape, currentPiece.x, currentPiece.y)) {
+        // try shift left/right once each
+        for (let shift of [-1, 1, -2, 2]) {
+          const newX = currentPiece.x + shift;
+          if (!collides(currentPiece.shape, newX, currentPiece.y)) {
+            currentPiece.x = newX;
+            break;
+          }
+        }
+        // if still collides, revert shape
+        if (collides(currentPiece.shape, currentPiece.x, currentPiece.y)) {
+          currentPiece.shape = originalShape;
+        }
+      }
+      renderBoard();
+    }
+    
+    // hard drop
+    function hardDrop() {
+      if (!gameActive || !currentPiece) return;
+      while (!collides(currentPiece.shape, currentPiece.x, currentPiece.y+1)) {
+        currentPiece.y++;
+      }
+      mergePiece(); // merge and spawn next
+      renderBoard();
+    }
+    
+    // update preview panel (next piece card)
+    function updateNextPreview() {
+      const previewDiv = document.getElementById("nextPreview");
+      if (nextPiece) {
+        const shapePreview = nextPiece.shape;
+        // small preview representation using block string
+        let previewHtml = `<div style="display:flex; flex-direction:column; gap:2px;">`;
+        for (let row of shapePreview) {
+          previewHtml += `<div style="display:flex; gap:3px; justify-content:center;">`;
+          for (let cell of row) {
+            if (cell !== 0) {
+              previewHtml += `<div style="width:16px; height:16px; background:#facc15; border-radius:4px; box-shadow:0 0 2px orange;"></div>`;
+            } else {
+              previewHtml += `<div style="width:16px; height:16px; background:#1f2a3e; border-radius:4px;"></div>`;
+            }
+          }
+          previewHtml += `</div>`;
+        }
+        previewHtml += `</div>`;
+        previewDiv.innerHTML = previewHtml;
+      } else {
+        previewDiv.innerHTML = "⬜";
+      }
+    }
+    
+    // render whole board with current piece overlay
+    function renderBoard() {
+      const gridContainer = document.getElementById("boardGrid");
+      if (!gridContainer) return;
+      // create visual grid snapshot
+      let displayBoard = board.map(row => [...row]);
+      // overlay current piece if exists and game active
+      if (currentPiece && gameActive) {
+        for (let r=0; r<currentPiece.shape.length; r++) {
+          for (let c=0; c<currentPiece.shape[0].length; c++) {
+            if (currentPiece.shape[r][c] !== 0) {
+              const boardX = currentPiece.x + c;
+              const boardY = currentPiece.y + r;
+              if (boardY >= 0 && boardY < BOARD_HEIGHT && boardX >=0 && boardX < BOARD_WIDTH) {
+                // set piece color (we assign color from piece)
+                displayBoard[boardY][boardX] = currentPiece.color + 1;
+              }
+            }
+          }
+        }
+      }
+      
+      // clear grid and draw cards
+      gridContainer.innerHTML = "";
+      for (let row = 0; row < BOARD_HEIGHT; row++) {
+        for (let col = 0; col < BOARD_WIDTH; col++) {
+          const cellValue = displayBoard[row][col];
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          if (cellValue !== 0) {
+            cell.classList.add("filled");
+            // data-color to apply correct css gradient
+            const colorIdx = (cellValue-1) % 6;
+            cell.setAttribute("data-color", colorIdx);
+          } else {
+            cell.setAttribute("data-color", "none");
+          }
+          gridContainer.appendChild(cell);
+        }
+      }
+    }
+    
+    // restart game
+    function restartGame() {
+      // reset board
+      board = Array(BOARD_HEIGHT).fill().map(() => Array(BOARD_WIDTH).fill(0));
+      score = 0;
+      gameActive = true;
+      updateScoreUI();
+      // generate fresh pieces
+      nextPiece = generateRandomPiece();
+      // spawn current piece from next
+      currentPiece = {
+        shape: nextPiece.shape.map(row => [...row]),
+        color: nextPiece.color,
+        x: Math.floor((BOARD_WIDTH - nextPiece.shape[0].length) / 2),
+        y: 0
+      };
+      // generate new next piece again
+      nextPiece = generateRandomPiece();
+      updateNextPreview();
+      // check if spawn collision (reset case almost never)
+      if (collides(currentPiece.shape, currentPiece.x, currentPiece.y)) {
+        // if collision, clear board more? but shouldn't happen on fresh board
+        board = Array(BOARD_HEIGHT).fill().map(() => Array(BOARD_WIDTH).fill(0));
+        currentPiece.y = 0;
+        if(collides(currentPiece.shape, currentPiece.x, currentPiece.y)){
+          // forced respawn with smaller piece? improbable, but just in case reinit
+          nextPiece = generateRandomPiece();
+          currentPiece.shape = nextPiece.shape.map(row=>[...row]);
+          currentPiece.color = nextPiece.color;
+          currentPiece.x = Math.floor((BOARD_WIDTH - currentPiece.shape[0].length)/2);
+          currentPiece.y = 0;
+          nextPiece = generateRandomPiece();
+        }
+      }
+      updateNextPreview();
+      document.getElementById("gameStatus").innerText = "▶ PLAYING";
+      renderBoard();
+    }
+    
+    // periodic drop (game tick)
+    let gameInterval = null;
+    function startGameLoop() {
+      if (gameInterval) clearInterval(gameInterval);
+      gameInterval = setInterval(() => {
+        if (gameActive && currentPiece) {
+          movePiece(0, 1);
+        } else if (!gameActive) {
+          // do nothing, but keep render
+        }
+      }, 480);
+    }
+    
+    // attach controls
+    function attachEvents() {
+      const leftBtn = document.getElementById("moveLeftBtn");
+      const rightBtn = document.getElementById("moveRightBtn");
+      const rotate = document.getElementById("rotateBtn");
+      const restart = document.getElementById("restartBtn");
+      const mobileLeft = document.getElementById("mobileLeft");
+      const mobileRight = document.getElementById("mobileRight");
+      const mobileRotate = document.getElementById("mobileRotate");
+      const mobileDrop = document.getElementById("mobileDrop");
+      
+      if(leftBtn) leftBtn.onclick = () => movePiece(-1, 0);
+      if(rightBtn) rightBtn.onclick = () => movePiece(1, 0);
+      if(rotate) rotate.onclick = () => rotatePiece();
+      if(restart) restart.onclick = () => { restartGame(); };
+      if(mobileLeft) mobileLeft.onclick = () => movePiece(-1,0);
+      if(mobileRight) mobileRight.onclick = () => movePiece(1,0);
+      if(mobileRotate) mobileRotate.onclick = () => rotatePiece();
+      if(mobileDrop) mobileDrop.onclick = () => hardDrop();
+      
+      // optional keyboard support (nice)
+      window.addEventListener("keydown", (e) => {
+        if (!gameActive) return;
+        if (e.key === "ArrowLeft") { movePiece(-1, 0); e.preventDefault(); }
+        else if (e.key === "ArrowRight") { movePiece(1, 0); e.preventDefault(); }
+        else if (e.key === "ArrowUp") { rotatePiece(); e.preventDefault(); }
+        else if (e.key === "ArrowDown") { movePiece(0, 1); e.preventDefault(); }
+        else if (e.key === " " || e.key === "Space") { hardDrop(); e.preventDefault(); }
+        else if (e.key === "r" || e.key === "R") { restartGame(); e.preventDefault(); }
+      });
+    }
+    
+    // init game
+    function init() {
+      restartGame();   // builds board & pieces
+      attachEvents();
+      startGameLoop();
+    }
+    
+    init();
+  })();
+</script>
+</body>
+</html>
